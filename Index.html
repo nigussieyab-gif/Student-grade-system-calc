@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Student Grade Calculator</title>
+<meta name="claude:search" content="A simple student grade calculator. Enter a student's name, ID and class, add subject scores, and see the average and final letter grade. Looks like a clean report card.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root {
+    --bg: #f5f3ee; --surface: #ffffff; --ink: #1e2a38; --muted: #667384;
+    --line: #d9d6cc; --accent: #1f5f8b; --accent-ink: #ffffff;
+    --pass: #2a7a4b; --fail: #b3372f;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #151b22; --surface: #1e2630; --ink: #e8ecf1; --muted: #93a0b0;
+      --line: #33404f; --accent: #6cb4e4; --accent-ink: #10202e;
+      --pass: #5fcf8c; --fail: #ff8a80;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #151b22; --surface: #1e2630; --ink: #e8ecf1; --muted: #93a0b0;
+    --line: #33404f; --accent: #6cb4e4; --accent-ink: #10202e;
+    --pass: #5fcf8c; --fail: #ff8a80;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 Georgia, "Times New Roman", serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.8rem; margin: 0 0 4px; }
+  p.lead { color: var(--muted); margin: 0 0 24px; }
+  section { background: var(--surface); border: 1px solid var(--line);
+    border-radius: 6px; padding: 20px; margin-bottom: 16px; }
+  h2 { font-size: 1.1rem; margin: 0 0 12px; }
+  label { display: block; font: 600 0.85rem system-ui, sans-serif; margin-bottom: 4px; }
+  input { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 4px;
+    background: var(--bg); color: var(--ink); font: 1rem system-ui, sans-serif; }
+  input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .row { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; margin-bottom: 12px; }
+  .row.full { grid-template-columns: 1fr; }
+  .subject { display: grid; grid-template-columns: 1fr 100px 40px; gap: 8px; margin-bottom: 8px; align-items: center; }
+  button { font: 600 0.95rem system-ui, sans-serif; padding: 9px 14px; border-radius: 4px;
+    border: 1px solid var(--accent); cursor: pointer; }
+  .primary { background: var(--accent); color: var(--accent-ink); }
+  .ghost { background: transparent; color: var(--accent); }
+  .remove { padding: 9px 0; border-color: var(--line); color: var(--muted); background: transparent; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .error { color: var(--fail); font: 0.9rem system-ui, sans-serif; margin-top: 10px; min-height: 1.2em; }
+  #report[hidden] { display: none; }
+  .grade { display: flex; align-items: baseline; gap: 16px; margin: 8px 0 16px; }
+  .letter { font-size: 4rem; line-height: 1; font-weight: bold; }
+  .letter.pass { color: var(--pass); } .letter.fail { color: var(--fail); }
+  table { width: 100%; border-collapse: collapse; font-family: system-ui, sans-serif; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  td:last-child, th:last-child { text-align: right; }
+  .meta { color: var(--muted); font-family: system-ui, sans-serif; font-size: 0.9rem; }
+  @media (max-width: 420px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Student grade calculator</h1>
+  <p class="lead">Enter the student's details and scores to get an average and final grade.</p>
+
+  <section>
+    <h2>Student information</h2>
+    <div class="row full">
+      <div><label for="name">Full name</label><input id="name" autocomplete="off"></div>
+    </div>
+    <div class="row">
+      <div><label for="sid">Student ID</label><input id="sid" autocomplete="off"></div>
+      <div><label for="cls">Class</label><input id="cls" autocomplete="off"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Subject scores (0–100)</h2>
+    <div id="subjects"></div>
+    <div class="actions">
+      <button class="ghost" id="add" type="button">Add subject</button>
+    </div>
+  </section>
+
+  <div class="actions" style="margin-bottom:16px">
+    <button class="primary" id="calc" type="button">Calculate grade</button>
+    <button class="ghost" id="reset" type="button">Clear all</button>
+  </div>
+  <div class="error" id="error" role="alert"></div>
+
+  <section id="report" hidden>
+    <h2 id="r-name"></h2>
+    <div class="meta" id="r-meta"></div>
+    <div class="grade">
+      <div class="letter" id="r-letter"></div>
+      <div><div id="r-avg" style="font-size:1.4rem"></div><div class="meta" id="r-remark"></div></div>
+    </div>
+    <table>
+      <thead><tr><th>Subject</th><th>Score</th></tr></thead>
+      <tbody id="r-body"></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+  const DEFAULT_SUBJECTS = ["Math", "English", "Science"];
+
+  // Grade boundaries: first match wins
+  function getGrade(avg) {
+    if (avg >= 90) return { letter: "A", remark: "Excellent" };
+    if (avg >= 80) return { letter: "B", remark: "Very good" };
+    if (avg >= 70) return { letter: "C", remark: "Good" };
+    if (avg >= 60) return { letter: "D", remark: "Satisfactory" };
+    return { letter: "F", remark: "Needs improvement" };
+  }
+
+  function calculateAverage(scores) {
+    return scores.reduce((sum, s) => sum + s, 0) / scores.length;
+  }
+
+  const $ = (id) => document.getElementById(id);
+
+  function addSubject(name = "", score = "") {
+    const row = document.createElement("div");
+    row.className = "subject";
+    row.innerHTML =
+      '<input class="s-name" placeholder="Subject" aria-label="Subject name">' +
+      '<input class="s-score" type="number" min="0" max="100" step="any" placeholder="Score" aria-label="Score">' +
+      '<button type="button" class="remove" aria-label="Remove subject">×</button>';
+    row.querySelector(".s-name").value = name;
+    row.querySelector(".s-score").value = score;
+    row.querySelector(".remove").addEventListener("click", () => row.remove());
+    $("subjects").appendChild(row);
+  }
+
+  function collect() {
+    const name = $("name").value.trim();
+    const id = $("sid").value.trim();
+    const cls = $("cls").value.trim();
+    if (!name) return { error: "Enter the student's name." };
+
+    const subjects = [];
+    for (const row of document.querySelectorAll(".subject")) {
+      const sName = row.querySelector(".s-name").value.trim();
+      const raw = row.querySelector(".s-score").value;
+      if (!sName && raw === "") continue; // ignore empty rows
+      if (!sName) return { error: "Every score needs a subject name." };
+      const score = Number(raw);
+      if (raw === "" || Number.isNaN(score) || score < 0 || score > 100)
+        return { error: `Enter a score between 0 and 100 for ${sName}.` };
+      subjects.push({ name: sName, score });
+    }
+    if (subjects.length === 0) return { error: "Add at least one subject score." };
+    return { name, id, cls, subjects };
+  }
+
+  function showReport(student) {
+    const avg = calculateAverage(student.subjects.map((s) => s.score));
+    const { letter, remark } = getGrade(avg);
+
+    $("r-name").textContent = student.name;
+    $("r-meta").textContent = [student.id && "ID " + student.id, student.cls].filter(Boolean).join(", ");
+    $("r-letter").textContent = letter;
+    $("r-letter").className = "letter " + (letter === "F" ? "fail" : "pass");
+    $("r-avg").textContent = "Average: " + avg.toFixed(2);
+    $("r-remark").textContent = remark;
+
+    const body = $("r-body");
+    body.innerHTML = "";
+    for (const s of student.subjects) {
+      const tr = document.createElement("tr");
+      const a = document.createElement("td"); a.textContent = s.name;
+      const b = document.createElement("td"); b.textContent = s.score;
+      tr.append(a, b);
+      body.appendChild(tr);
+    }
+    $("report").hidden = false;
+  }
+
+  $("calc").addEventListener("click", () => {
+    const result = collect();
+    $("error").textContent = result.error || "";
+    if (result.error) { $("report").hidden = true; return; }
+    showReport(result);
+  });
+
+  $("add").addEventListener("click", () => addSubject());
+
+  $("reset").addEventListener("click", () => {
+    ["name", "sid", "cls"].forEach((id) => ($(id).value = ""));
+    $("subjects").innerHTML = "";
+    DEFAULT_SUBJECTS.forEach((s) => addSubject(s));
+    $("error").textContent = "";
+    $("report").hidden = true;
+  });
+
+  DEFAULT_SUBJECTS.forEach((s) => addSubject(s));
+</script>
+</body>
+</html>
